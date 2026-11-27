@@ -4,7 +4,7 @@ import arc.Events;
 import arc.util.Log;
 import arc.util.Time;
 import ectotech.content.*;
-import ectotech.game.EctoFogCleanser;
+import ectotech.game.EctoFogHandler;
 import ectotech.game.EctoTeams;
 import ectotech.graphics.EctoIconLoader;
 import ectotech.graphics.EctoVanillaSpritesSwapper;
@@ -32,7 +32,7 @@ public class EctoTech extends Mod {
     public void init() {
         EctoTeams.init();
 
-        EctoFogCleanser.install();
+        EctoFogHandler.install();
 
         Events.on(EventType.ClientLoadEvent.class, e -> {
             Vars.ui.campaignRules = new EctoCampaignRulesDialog();
@@ -45,6 +45,7 @@ public class EctoTech extends Mod {
             EctoVanillaSpritesSwapper.register(Items.graphite, "graphite");
             EctoVanillaSpritesSwapper.register(Items.silicon, "silicon");
             EctoVanillaSpritesSwapper.register(Items.thorium, "thorium");
+            EctoVanillaSpritesSwapper.register(Items.scrap, "scrap");
 
             EctoLoadouts.register();
 

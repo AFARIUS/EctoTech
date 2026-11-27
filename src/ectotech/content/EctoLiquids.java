@@ -16,7 +16,6 @@ public class EctoLiquids {
 
 
     public static void load() {
-
         sulfurSolution = new Liquid("sulfur-solution", Color.valueOf("c8b04a")) {{
             coolant = false;
             viscosity = 0.70f;

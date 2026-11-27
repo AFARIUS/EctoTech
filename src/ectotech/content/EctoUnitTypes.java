@@ -52,9 +52,9 @@ public class EctoUnitTypes {
 
             researchCostMultiplier = 0f;
 
-            speed = 0.5f;
+            speed = 0.63f;
             hitSize = 9f;
-            health = 550;
+            health = 850;
             stepSoundVolume = 0.4f;
 
             alwaysCreateOutline = false;
@@ -79,11 +79,11 @@ public class EctoUnitTypes {
                     trailLength = 4;
                     trailWidth = 1f;
 
-                    shootEffect = Fx.shootSmall;
+                    shootEffect = Fx.shootSmallColor;
                     despawnEffect = Fx.hitBulletColor;
 
                     backColor = trailColor = Color.valueOf("ca5e65");
-                    frontColor = Color.valueOf("e28d87");
+                    frontColor = hitColor = Color.valueOf("e28d87");
                     lightColor = Pal.powerLight;
 
                     lifetime = 33f;
@@ -98,7 +98,7 @@ public class EctoUnitTypes {
 
             researchCostMultiplier = 0.3f;
 
-            speed = 0.35f;
+            speed = 0.4f;
             hitSize = 11f;
             health = 1350;
             stepSoundVolume = 0.4f;
@@ -142,7 +142,7 @@ public class EctoUnitTypes {
                     shootEffect = Fx.sparkShoot;
 
                     hitColor = Color.valueOf("e28d87");
-                    hitEffect = despawnEffect = new MultiEffect(Fx.hitSquaresColor, Fx.hitBulletSmall);
+                    hitEffect = despawnEffect = new MultiEffect(Fx.hitSquaresColor, Fx.hitBulletColor);
                     pierce = true;
                     pierceCap = 3;
                     pierceBuilding = true;
@@ -165,7 +165,9 @@ public class EctoUnitTypes {
         echo = new EctorumUnitType("echo") {{
             constructor = LegsUnit::create;
 
-            speed = 1f;
+            researchCostMultiplier = 0.8f;
+
+            speed = 0.9f;
             drag = 0.4f;
             hitSize = 10f;
             rotateSpeed = 2.6f;
@@ -300,7 +302,7 @@ public class EctoUnitTypes {
                 inaccuracy = 8f;
                 velocityRnd = 0.25f;
 
-                bullet = new BasicBulletType(5f, 45f, "large-orb") {{
+                bullet = new BasicBulletType(5f, 25f, "large-orb") {{
                     width = 10f;
                     height = 10f;
                     shrinkY = shrinkX = 0f;
@@ -327,6 +329,7 @@ public class EctoUnitTypes {
 
                     fragOnHit = fragOnAbsorb = false;
                     setDefaults = false;
+                    despawnHit = false;
 
                     collidesAir = false;
 
@@ -348,7 +351,7 @@ public class EctoUnitTypes {
 
                         collidesAir = false;
                         despawnHit = true;
-                        splashDamage = 110f;
+                        splashDamage = 80f;
                         splashDamageRadius = 3f * 8f;
                         hitEffect = Fx.sapExplosion;
                         despawnSound = Sounds.explosionArtilleryShock;

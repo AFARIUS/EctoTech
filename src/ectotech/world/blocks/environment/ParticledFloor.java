@@ -32,10 +32,7 @@ public class ParticledFloor extends Floor {
         if (updateEffect == null || updateEffect == Fx.none) return;
 
         if (Mathf.chanceDelta(updateEffectChance)) {
-            updateEffect.at(
-                    state.tile.worldx() + Mathf.range(effectSpread),
-                    state.tile.worldy() + Mathf.range(effectSpread),
-                    0f, effectColor);
+            updateEffect.at(state.tile.worldx() + Mathf.range(effectSpread), state.tile.worldy() + Mathf.range(effectSpread), 0f, effectColor);
         }
     }
 }

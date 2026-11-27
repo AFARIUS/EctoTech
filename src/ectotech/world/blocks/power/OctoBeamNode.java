@@ -13,7 +13,10 @@ import arc.struct.Seq;
 import arc.util.Tmp;
 import mindustry.Vars;
 import mindustry.core.Renderer;
+import mindustry.game.EventType.BuildTeamChangeEvent;
+import mindustry.game.EventType.ResetEvent;
 import mindustry.game.EventType.Trigger;
+import mindustry.game.EventType.WorldLoadBeginEvent;
 import mindustry.game.Team;
 import mindustry.gen.Building;
 import mindustry.graphics.Drawf;
@@ -39,6 +42,9 @@ public class OctoBeamNode extends BeamNode {
 
     private static boolean handlerRegistered = false;
 
+    private static final int[] teamLinkRevisions = new int[Team.all.length];
+    private static final boolean[] pendingTeamChanges = new boolean[Team.all.length];
+
     public OctoBeamNode(String name) {
         super(name);
 
@@ -52,7 +58,19 @@ public class OctoBeamNode extends BeamNode {
 
         if (!handlerRegistered) {
             handlerRegistered = true;
+
             Events.run(Trigger.draw, OctoBeamNode::drawNodeLinksHandler);
+
+            Events.on(BuildTeamChangeEvent.class, event -> {
+                markTeamChanged(event.previous);
+
+                if (event.build != null) markTeamChanged(event.build.team);
+            });
+
+            Events.run(Trigger.afterGameUpdate, OctoBeamNode::flushTeamChanges);
+
+            Events.on(WorldLoadBeginEvent.class, event -> resetTeamChanges());
+            Events.on(ResetEvent.class, event -> resetTeamChanges());
         }
     }
 
@@ -208,11 +226,7 @@ public class OctoBeamNode extends BeamNode {
             tree.intersect(Tmp.r1, tempBuilds);
 
             int fi = i;
-            Building closest = tempBuilds.min(
-                    b -> b instanceof OctoBeamNodeBuild node
-                            && node.couldDiagonalConnect((fi + 2) & 3, block, tile.x, tile.y),
-                    b -> b.dst2(cx, cy)
-            );
+            Building closest = tempBuilds.min(b -> b instanceof OctoBeamNodeBuild node && node.couldDiagonalConnect((fi + 2) & 3, block, tile.x, tile.y), b -> b.dst2(cx, cy));
 
             tempBuilds.clear();
 
@@ -221,7 +235,6 @@ public class OctoBeamNode extends BeamNode {
             }
         }
     }
-
 
     public void drawDiagonalLaser(float x1, float y1, float x2, float y2, int size1, int size2) {
         float w = laserWidth;
@@ -263,7 +276,28 @@ public class OctoBeamNode extends BeamNode {
         return (direction & 1) == 1 ? diagRange : range;
     }
 
+    private static void markTeamChanged(Team team) {
+        if (team != null) pendingTeamChanges[team.id] = true;
+    }
+
+    private static void flushTeamChanges() {
+        for (int i = 0; i < pendingTeamChanges.length; i++) {
+            if (!pendingTeamChanges[i]) continue;
+
+            pendingTeamChanges[i] = false;
+            teamLinkRevisions[i]++;
+        }
+    }
+
+    private static void resetTeamChanges() {
+        Arrays.fill(pendingTeamChanges, false);
+        Arrays.fill(teamLinkRevisions, 0);
+    }
+
     public class OctoBeamNodeBuild extends BeamNodeBuild {
+
+        private int lastTeamLinkRevision = -1;
+        private Team lastLinkTeam;
 
         public Building[] links = new Building[8]; // linked buildings
         public Tile[] dests = new Tile[8]; // beam end tiles
@@ -377,9 +411,31 @@ public class OctoBeamNode extends BeamNode {
         }
 
         @Override
-        public void pickedUp(){
+        public void pickedUp() {
             Arrays.fill(links, null);
             Arrays.fill(dests, null);
+
+            lastChange = -2;
+            lastTeamLinkRevision = -1;
+            lastLinkTeam = null;
+        }
+
+        @Override
+        public void updateTile() {
+            if (isPayload() || power == null) return;
+
+            int currentTileChanges = world.tileChanges;
+            int currentTeamRevision = teamLinkRevisions[team.id];
+
+            if (lastLinkTeam == team && lastChange == currentTileChanges && lastTeamLinkRevision == currentTeamRevision) {
+                return;
+            }
+
+            updateDirections();
+
+            lastLinkTeam = team;
+            lastChange = currentTileChanges;
+            lastTeamLinkRevision = currentTeamRevision;
         }
 
         @Override
@@ -408,28 +464,26 @@ public class OctoBeamNode extends BeamNode {
                     }
                 }
 
-                var next = links[i];
+                Building next = links[i];
 
-                if (next != prev) {
-                    //unlinked, disconnect and reflow
-                    if (prev != null && prev.isAdded() && !hasAnotherBeamTo(prev, i)) {
-                        prev.power.links.removeValue(pos());
-                        power.links.removeValue(prev.pos());
+                if (next != prev && prev != null && prev.isValid() && prev.power != null && !hasAnotherBeamTo(prev, i)) {
+                    prev.power.links.removeValue(pos());
+                    power.links.removeValue(prev.pos());
 
-                        PowerGraph newgraph = new PowerGraph();
-                        newgraph.reflow(this);
+                    PowerGraph newGraph = new PowerGraph();
+                    newGraph.reflow(this);
 
-                        if (prev.power.graph != newgraph) {
-                            PowerGraph og = new PowerGraph();
-                            og.reflow(prev);
-                        }
+                    if (prev.power.graph != newGraph) {
+                        PowerGraph previousGraph = new PowerGraph();
+                        previousGraph.reflow(prev);
                     }
+                }
 
-                    //linked to a new one, connect graphs
-                    if (next != null) {
-                        power.links.addUnique(next.pos());
-                        next.power.links.addUnique(pos());
+                if (next != null && next != this && next.isValid() && next.team == team && next.power != null) {
+                    power.links.addUnique(next.pos());
+                    next.power.links.addUnique(pos());
 
+                    if (power.graph != next.power.graph) {
                         power.graph.addGraph(next.power.graph);
                     }
                 }

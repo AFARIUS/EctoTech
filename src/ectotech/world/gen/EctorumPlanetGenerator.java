@@ -96,6 +96,9 @@ public class EctorumPlanetGenerator extends PlanetGenerator {
     /** Отладка: любой сектор доступен для высадки. Не для релизных сборок. */
     public boolean debugUnlockAll = false;
 
+    /** Отладка: разрешает обычное продвижение по соседним нумерованным секторам до финала кампании. */
+    public boolean allowNumberedBeforeCampaign = false;
+
     public EctorumPlanetGenerator() {
         baseSeed = surfaceSeed ^ (genVersion * 0x6D2B79F5);
         defaultLoadout = EctoLoadouts.basicSpark;
@@ -1086,25 +1089,45 @@ public class EctorumPlanetGenerator extends PlanetGenerator {
         sector.generateEnemyBase |= selector.chance(Mathf.lerp(0.08f, 0.29f, activity));
     }
 
-    /** Кампания пройдена: захвачен пресет с isLastSector. Результат кешируется: метод зовётся из интерфейса. */
+    /** Кампания пройдена, если хотя бы один финальный пресет уже был захвачен. */
     public boolean campaignComplete(Sector sector) {
         if (!campaignChecked) {
-            campaignDone = sector.planet.sectors.contains(s -> s.preset != null && s.preset.isLastSector && s.isCaptured());
+            campaignDone = sector.planet.sectors.contains(s -> s.preset != null && s.preset.isLastSector && (s.info.wasCaptured || s.isCaptured()));
             campaignChecked = true;
         }
         return campaignDone;
     }
 
-    /** Открыты ли numbered-сектора: сборка разработчика либо пройденная кампания. */
+    /** Пресеты без requireUnlock тоже используют правила обычного продвижения. */
+    protected boolean usesNumberedAccess(Sector sector) {
+        return sector.preset == null || !sector.preset.requireUnlock;
+    }
+
+    /** Кампанийное условие доступа. Само по себе ещё не отменяет требование соседства. */
     public boolean numberedUnlocked(Sector sector) {
-        return sector.planet.allowLaunchToNumbered || campaignComplete(sector);
+        return sector.planet.allowLaunchToNumbered && (allowNumberedBeforeCampaign || campaignComplete(sector));
+    }
+
+    /** Пригодная база для запуска. Требования к размеру ядра на Экторуме нет. */
+    protected boolean allowNumberedLaunch(Sector source) {
+        return source.hasBase() && !source.isAttacked();
+    }
+
+    @Override
+    public boolean allowAcceleratorLanding(Sector sector) {
+        return allowLanding(sector);
     }
 
     @Override
     public boolean allowLanding(Sector sector) {
-        if (debugUnlockAll || sector.hasBase()) return true;
-        if (sector.preset != null) return sector.preset.alwaysUnlocked || sector.preset.unlocked();
-        return numberedUnlocked(sector) && sector.near().contains(Sector::hasBase);
+        if (sector.isShielded()) return false;
+        if (sector.hasBase() || debugUnlockAll) return true;
+
+        if (!usesNumberedAccess(sector)) {
+            return sector.preset.alwaysUnlocked || sector.preset.unlocked();
+        }
+
+        return numberedUnlocked(sector) && sector.near().contains(this::allowNumberedLaunch);
     }
 
     protected void placeCore(Room player) {
@@ -1118,19 +1141,28 @@ public class EctorumPlanetGenerator extends PlanetGenerator {
 
     @Override
     public @Nullable Sector findLaunchCandidate(Sector destination, @Nullable Sector selected) {
-        if (debugUnlockAll) return selected != null && selected.hasBase() ? selected : destination.planet.sectors.find(Sector::hasBase);
-        if (destination.preset != null || !numberedUnlocked(destination)) return super.findLaunchCandidate(destination, selected);
-        if (selected != null && selected.isNear(destination) && selected.hasBase()) return selected;
-        return destination.near().find(Sector::hasBase);
+        if (!usesNumberedAccess(destination)) return super.findLaunchCandidate(destination, selected);
+        if (destination.isShielded()) return null;
+        if (!debugUnlockAll && !numberedUnlocked(destination)) return null;
+        if (selected != null && selected.planet == destination.planet && allowNumberedLaunch(selected) && (debugUnlockAll || selected.isNear(destination))) return selected;
+        return debugUnlockAll ? destination.planet.sectors.find(this::allowNumberedLaunch) : destination.near().find(this::allowNumberedLaunch);
     }
 
     @Override
     public void getLockedText(Sector hovered, StringBuilder out) {
-        if (hovered.preset == null && !numberedUnlocked(hovered) && hovered.near().contains(Sector::hasBase)) {
-            out.append("[red]").append(Iconc.cancel).append("[]").append(Core.bundle.get("ectotech.sector.campaignrequired"));
-        } else {
-            super.getLockedText(hovered, out);
+        if (usesNumberedAccess(hovered) && hovered.near().contains(Sector::hasBase)) {
+            if (hovered.isShielded()) {
+                out.append("[red]").append(Iconc.defense).append("[] ").append(Core.bundle.get("sector.shielded"));
+                return;
+            }
+
+            if (!debugUnlockAll && !numberedUnlocked(hovered)) {
+                out.append("[red]").append(Iconc.lock).append("[] ").append(Core.bundle.get("sector.campaigncompleterequired"));
+                return;
+            }
         }
+
+        super.getLockedText(hovered, out);
     }
 
     @Override

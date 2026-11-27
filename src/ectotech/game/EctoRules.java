@@ -23,13 +23,10 @@ public class EctoRules {
     private record CacheEntry(String stored, EctoRules data) { }
 
     static {
-        // Записываем все значения, даже совпадающие с дефолтами.
         json.setUsePrototypes(false);
 
-        // Формат содержит данные, а не имена Java-классов.
         json.setTypeName(null);
 
-        // Неизвестное поле не мешает прочитать известные настройки.
         json.setIgnoreUnknownFields(true);
     }
 

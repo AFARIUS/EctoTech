@@ -13,15 +13,15 @@ public class EctoSectorPresets {
 
     // Start
     theHollow,
-    wasteland, foothills, ancientCanyon, ruins,
+    sanded_wasteland, foothills, ancientCanyon, ruins,
 
-    // first fork
+    // forks
     elderPlateau, metalRidge, cheerlessValley, /*TODO Угрюмая/Мрачная долина*/ sinisterCity /*TODO Зловещий город*/,
     driedRiver, sulfuricSwamp, recyclingFacility;
 
     public static void load() {
         // 1. Полость (The Hollow) - стартовый сектор
-        theHollow = new SectorPreset("the-hollow", ectorum, 92) {{
+        theHollow = new EctorumSectorPreset("the-hollow", ectorum, 92) {{
             alwaysUnlocked = true;
             addStartingItems = true;
             captureWave = 12;
@@ -40,55 +40,54 @@ public class EctoSectorPresets {
         }};
 
         // 2. Пустошь (Wasteland)
-        wasteland = new EctorumSectorPreset("wasteland", ectorum, 273) {{
+        sanded_wasteland = new EctorumSectorPreset("wasteland_et", ectorum, 273) {{
             difficulty = 1;
         }};
 
         // 3. Предгорья (Foothills)
-        foothills = new SectorPreset("foothills", ectorum, 93) {{
+        foothills = new EctorumSectorPreset("foothills", ectorum, 93) {{
             captureWave = 25;
-            difficulty = 3;
+            difficulty = 2;
         }};
 
         // 4. Древний каньон (Ancient Canyon)
-        ancientCanyon = new SectorPreset("ancient-canyon", ectorum, 453) {{
-            captureWave = 30;
-            difficulty = 4;
+        ancientCanyon = new EctorumSectorPreset("ancient-canyon", ectorum, 453) {{
+            captureWave = 20;
+            difficulty = 3;
         }};
 
         // 5. Развалины (Ruins)
-        ruins = new SectorPreset("ruins", ectorum, 154) {{
-            captureWave = 35;
+        ruins = new EctorumSectorPreset("ruins", ectorum, 154) {{
             difficulty = 4;
         }};
 
         // 6.1. Старое плато (Elder Plateau)
-        elderPlateau = new SectorPreset("elder-plateau", ectorum, 462) {{
+        elderPlateau = new EctorumSectorPreset("elder-plateau", ectorum, 462) {{
             captureWave = 40;
             difficulty = 5;
             startWaveTimeMultiplier = 1.5f;
         }};
 
         // 6.2. Пересохшая река (Dried River)
-        driedRiver = new SectorPreset("dried-river", ectorum, 335) {{
+        driedRiver = new EctorumSectorPreset("dried-river", ectorum, 335) {{
             captureWave = 40;
-            difficulty = 5;
+            difficulty = 3;
         }};
 
         // 7.1. Металлический хребет (Metal Ridge)
-        metalRidge = new SectorPreset("metal-ridge", ectorum, 153) {{
+        metalRidge = new EctorumSectorPreset("metal-ridge", ectorum, 153) {{
             captureWave = 50;
-            difficulty = 6;
+            difficulty = 5;
         }};
 
         // 7.2. Серное болото (Sulfuric Swamp)
-        sulfuricSwamp = new SectorPreset("sulfuric-swamp", ectorum, 336) {{
+        sulfuricSwamp = new EctorumSectorPreset("sulfuric-swamp", ectorum, 336) {{
             captureWave = 50;
-            difficulty = 6;
+            difficulty = 3;
         }};
 
         // 8. Перерабатывающий завод (Recycling Facility)
-        recyclingFacility = new SectorPreset("recycling-facility", ectorum, 337) {{
+        recyclingFacility = new EctorumSectorPreset("recycling-facility", ectorum, 337) {{
             captureWave = 70;
             difficulty = 8;
             isLastSector = true;

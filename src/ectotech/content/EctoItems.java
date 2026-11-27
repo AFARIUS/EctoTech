@@ -1,8 +1,7 @@
 package ectotech.content;
 
-import arc.graphics.*;
-import arc.struct.*;
-import mindustry.type.*;
+import arc.graphics.Color;
+import mindustry.type.Item;
 
 public class EctoItems {
 
@@ -42,7 +41,7 @@ public class EctoItems {
             cost = 1.2f;
         }};
 
-        sulfide = new Item("sulfide", Color.valueOf("A2BA27")) {{
+        sulfide = new Item("sulfide", Color.valueOf("C3C995")) {{
             cost = 0.9f;
         }};
 

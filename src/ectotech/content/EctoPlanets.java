@@ -34,7 +34,7 @@ public class EctoPlanets {
 
                 // Внешний вид/атмосфера
                 hasAtmosphere = true;
-                atmosphereColor = Color.valueOf("2F4E70");
+                atmosphereColor = Color.valueOf("573B4D");
                 atmosphereRadIn  = 0.02f;
                 atmosphereRadOut = 0.46f;
                 clipRadius = 2.5f;
@@ -54,7 +54,9 @@ public class EctoPlanets {
                 accessible = true;
                 visible = true;
 
-                allowLaunchToNumbered = false;
+                // Нумерованные сектора поддерживаются и отображают причины блокировки.
+                // Доступ до завершения кампании ограничивает EctorumPlanetGenerator.
+                allowLaunchToNumbered = true;
                 allowSelfSectorLaunch = false;
 
                 // Эти возможности включены у планеты,
