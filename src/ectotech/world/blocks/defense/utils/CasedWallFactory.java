@@ -71,8 +71,8 @@ public final class CasedWallFactory {
         if (hooked) return;
         hooked = true;
 
-        SaveVersion.addCustomChunk("ectotech-casing-ops",
-                new SaveFileReader.CustomChunk() {
+        SaveVersion.addCustomChunk("ectotech-casing-ops", new SaveFileReader.CustomChunk() {
+
             @Override
             public boolean shouldWrite() {
                 prune();

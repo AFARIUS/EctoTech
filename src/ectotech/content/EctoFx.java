@@ -4,11 +4,13 @@ import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
+import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.math.geom.Vec2;
 import ectotech.utilities.EctoMathf;
+import ectotech.world.meta.PressureOutFxGeometry;
 import mindustry.entities.Effect;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
@@ -90,5 +92,33 @@ public class EctoFx {
             float height = rand.random(25, 35);
             Fill.square(e.x + x, EctoMathf.toIsometric(height * e.fin(), e.x + x, e.y + y).y, e.fout(Interp.circleOut) * rand.random(0.55f, 0.8f), 45 + rand.nextFloat(45));
         });
+    }),
+
+    pressureOut = new Effect(60f, 48f, e -> {
+        if (!(e.data instanceof PressureOutFxGeometry g)) return;
+
+        float ang = e.rotation;
+        float bx = e.x + Angles.trnsx(ang, g.forwardOffset);
+        float by = e.y + Angles.trnsy(ang, g.forwardOffset);
+
+        Draw.color(e.color);
+
+        for (int i = 0; i < g.nozzles; i++) {
+            float side = (i - (g.nozzles - 1) / 2f) * g.spacing;
+            float nx = bx + Angles.trnsx(ang + 90f, side);
+            float ny = by + Angles.trnsy(ang + 90f, side);
+
+            Draw.alpha(e.fout() / 5f);
+            Angles.randLenVectors(e.id + i * 31L, 1, g.travelDistance * e.fin(), ang, 10f, (x, y) -> {
+                Fill.circle(nx + x, ny + y, 3f * e.fin() * g.sizeScl);
+            });
+
+            Draw.alpha(e.fout() / 7f);
+            Angles.randLenVectors(e.id + i * 31L + 3, 1, g.travelDistance * e.fin(), ang, 20f, (x, y) -> {
+                Fill.rect(nx + x, ny + y, 5f * e.fin() * g.sizeScl, e.fin() * g.sizeScl, Mathf.angle(x, y));
+            });
+        }
+
+        Draw.color();
     });
 }

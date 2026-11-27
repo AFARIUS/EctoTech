@@ -10,7 +10,7 @@ public class EctoCampaignRules extends CampaignRules{
     public boolean clearFogOnCapture = false;
 
     @Override
-    public void apply(Planet planet, Rules rules){
+    public void apply(Planet planet, Rules rules) {
         super.apply(planet, rules);
 
         EctoRules ecto = EctoRules.of(rules);
@@ -19,10 +19,8 @@ public class EctoCampaignRules extends CampaignRules{
 
         Sector sector = rules.sector;
 
-        //Apply the captured-sector exception after vanilla campaign rules.
-        if(clearFogOnCapture && !rules.editor && rules.mode() != Gamemode.sandbox && sector != null && sector.planet == planet && sector.info.wasCaptured && sector.info.hasCore){
-            rules.fog = false;
-            rules.staticFog = false;
+        if(clearFogOnCapture && !rules.editor && rules.mode() != Gamemode.sandbox && sector != null && sector.planet == planet && EctoFogHandler.shouldApply(sector)) {
+            rules.fog = rules.staticFog = false;
         }
     }
 }

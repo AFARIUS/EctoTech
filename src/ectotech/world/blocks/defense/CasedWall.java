@@ -36,7 +36,7 @@ public class CasedWall extends Wall {
         requirements(casing.category, BuildVisibility.hidden, total.toArray());
 
         inEditor = true;
-        alwaysUnlocked = true;
+        alwaysUnlocked = false;
         rebuildable = true;
         replaceable = false;
 
@@ -98,7 +98,7 @@ public class CasedWall extends Wall {
     }
 
     @Override
-    public void onPicked(Tile tile){
+    public void onPicked(Tile tile) {
         Vars.control.input.block = wall;
         wall.onPicked(tile);
     }
@@ -108,29 +108,49 @@ public class CasedWall extends Wall {
         return supportsEnv(Vars.state.rules.env);
     }
 
+    @Override
+    public boolean unlocked() {
+        return wall.unlocked() && casing.unlocked();
+    }
+
+    @Override
+    public boolean unlockedNow() {
+        return wall.unlockedNow() && casing.unlockedNow();
+    }
+
+    @Override
+    public boolean unlockedHost() {
+        return wall.unlockedHost() && casing.unlockedHost();
+    }
+
+    @Override
+    public boolean unlockedNowHost() {
+        return wall.unlockedNowHost() && casing.unlockedNowHost();
+    }
+
     public class CasedWallBuild extends WallBuild {
         public Object casingData;
 
         @Override
-        public void created(){
+        public void created() {
             super.created();
             casingData = casing.createDatac(this);
         }
 
         @Override
-        public void updateTile(){
+        public void updateTile() {
             super.updateTile();
             casing.updateTilec(this);
         }
 
         @Override
-        public void draw(){
+        public void draw() {
             super.draw();
             casing.drawc(this);
         }
 
         @Override
-        public boolean collision(Bullet bullet){
+        public boolean collision(Bullet bullet) {
             boolean collided = super.collision(bullet);
             return casing.collisionc(this, bullet, collided);
         }

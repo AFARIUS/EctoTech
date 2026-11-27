@@ -1,14 +1,20 @@
 package ectotech.world.geometry;
 
 import arc.math.Mathf;
+import arc.math.geom.Point2;
 import arc.struct.Seq;
 import mindustry.Vars;
+import mindustry.content.Blocks;
 import mindustry.gen.Building;
+import mindustry.world.Tile;
 
 public class BlockContactGeometry {
 
+    private final Point2 scanPoint = new Point2();
+
     public Building source;
     public int side;
+
 
     public final Seq<Port> ports = new Seq<>();
 
@@ -88,22 +94,43 @@ public class BlockContactGeometry {
 
         this.source = source;
         this.side = side & 3;
-        this.sideScale = source.block.size;
+        sideScale = source.block.size;
 
-        for (Building other : source.proximity) {
-            if (other == null || other == source) continue;
+        if (source.isPayload()) return;
 
-            int thisContactTiles = calculateContactTiles(source, other, this.side);
-            if (thisContactTiles <= 0) continue;
+        for (int i = 0; i < sideScale; i++) {
+            source.block.nearbySide(source.tile.x, source.tile.y, this.side, i, scanPoint);
 
-            contactTilesCount += thisContactTiles;
+            Tile tile = Vars.world.tile(scanPoint.x, scanPoint.y);
 
-            ports.add(new Port(other, opposite(this.side), thisContactTiles, thisContactTiles / (float) sideScale));
+            if (tile == null) continue;
+
+            if (tile.block() == Blocks.air) {
+                airTilesCount++;
+                continue;
+            }
+
+            Building other = tile.build;
+            if (other == null || other == source || other.team != source.team) continue;
+
+            boolean alreadyAdded = false;
+            for (int j = 0; j < ports.size; j++) {
+                if (ports.get(j).building() == other) {
+                    alreadyAdded = true;
+                    break;
+                }
+            }
+            if (alreadyAdded) continue;
+
+            int contact = calculateContactTiles(source, other, this.side);
+            if (contact <= 0) continue;
+
+            ports.add(new Port(other, opposite(this.side), contact, contact / (float)sideScale));
+            contactTilesCount += contact;
         }
 
         contactTilesCount = Math.min(contactTilesCount, sideScale);
-        airTilesCount = Math.max(sideScale - contactTilesCount, 0);
-        airFraction = sideScale == 0 ? 0f : airTilesCount / (float) sideScale;
+        airFraction = sideScale == 0 ? 0f : airTilesCount / (float)sideScale;
     }
 
     public static boolean hasEdgeContact(Building a, Building b) {

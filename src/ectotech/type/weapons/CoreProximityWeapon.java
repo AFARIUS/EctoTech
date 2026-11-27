@@ -16,6 +16,7 @@ import mindustry.Vars;
 import mindustry.entities.part.DrawPart;
 import mindustry.entities.units.WeaponMount;
 import mindustry.game.EventType;
+import mindustry.gen.Bullet;
 import mindustry.gen.Teamc;
 import mindustry.gen.Unit;
 import mindustry.graphics.Drawf;
@@ -113,8 +114,11 @@ public class CoreProximityWeapon extends Weapon {
             mount.shoot = false;
             mount.target = null;
 
-            if (mount.bullet != null) {
-                mount.bullet.time = mount.bullet.lifetime;
+            Bullet current = mount.bullet;
+            mount.bullet = null;
+
+            if (continuous && current != null && current.isAdded() && current.owner == unit && current.type == bullet) {
+                current.time = current.lifetime;
             }
         }
 

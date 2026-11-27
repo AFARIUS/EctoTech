@@ -6,38 +6,13 @@ import arc.math.Mathf;
 import ectotech.EctoVars;
 
 /** Pressure compressors interface */
-public interface PressurizedGenerator extends PressureConsumer {
+public interface PressurizedGenerator extends Pressurized {
 
     float maxPressure();
 
     int pressureOutputSide();
 
     //default-заглушки
-
-    @Override
-    default float operatingPressure() {
-        return EctoVars.defaultPressure;
-    }
-
-    @Override
-    default float thresholdPressure() {
-        return EctoVars.defaultPressure;
-    }
-
-    @Override
-    default boolean isPressureRequired() {
-        return false;
-    }
-
-    @Override
-    default float minEfficiencyCoeff() {
-        return 1.0f;
-    }
-
-    @Override
-    default float maxEfficiencyCoeff() {
-        return 1.0f;
-    }
 
     @Override
     default float criticalPressure() {
@@ -80,9 +55,7 @@ public interface PressurizedGenerator extends PressureConsumer {
     }
 
     // Инициация внешнего воздействия
-
-    default void initiatePressureTransfer() {
-    }
+    void initiatePressureTransfer(float delta);
 
     // Обновление с учётом ограничений
 

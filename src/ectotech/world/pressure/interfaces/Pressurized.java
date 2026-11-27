@@ -43,10 +43,11 @@ public interface Pressurized {
         if (!Mathf.equal(pressureModule().pressure, EctoVars.defaultPressure, 0.001f)) self().noSleep();
     }
 
-    /** for turrets */
+    /** for turrets: amount — расход сверх атмосферного */
     default boolean tryConsumePressure(float amount) {
-        if (pressure() >= amount) {
+        if (pressure() - EctoVars.defaultPressure >= amount) {
             pressureModule().applyPressureChange(-amount);
+            self().noSleep();
             return true;
         }
         return false;

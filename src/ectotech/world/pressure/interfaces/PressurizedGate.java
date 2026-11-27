@@ -1,46 +1,17 @@
 package ectotech.world.pressure.interfaces;
 
+import arc.math.Mathf;
 import ectotech.EctoVars;
+import mindustry.gen.Building;
 
-public interface PressurizedGate extends PressureConsumer {
-
+public interface PressurizedGate extends Pressurized {
     int pressureInputSide();
-
     int pressureOutputSide();
-
     float pressureInputModifier();
-
     float getOutputAirFraction();
-
     boolean isOverflowGate();
     float overflowStartingModifier();
-
-    //default-заглушки
-
-    @Override
-    default float operatingPressure() {
-        return EctoVars.defaultPressure;
-    }
-
-    @Override
-    default float thresholdPressure() {
-        return EctoVars.defaultPressure;
-    }
-
-    @Override
-    default boolean isPressureRequired() {
-        return false;
-    }
-
-    @Override
-    default float minEfficiencyCoeff() {
-        return 1.0f;
-    }
-
-    @Override
-    default float maxEfficiencyCoeff() {
-        return 1.0f;
-    }
+    void initiatePressureTransfer(float delta);
 
     @Override
     default boolean explodesOnSuperCritical() {
@@ -48,40 +19,37 @@ public interface PressurizedGate extends PressureConsumer {
     }
 
     @Override
-    default float pressureEfficiency() {
-        return 1.0f;
-    }
-
-    // Модификация pressureFlowScale
-
-    @Override
     default float pressureFlowScale() {
-        if (pressure() <= EctoVars.defaultPressure) return 0f;
-        return self().efficiency * getOutputAirFraction();
-    }
+        Building build = self();
 
-    // Доступ к внешнему воздействию
+        if (!build.enabled || build.isPayload() || build.efficiency <= 0f || pressureFlow() >= 0f || pressure() <= EctoVars.defaultPressure) {
+            return 0f;
+        }
+
+        float open = Mathf.clamp(getOutputAirFraction());
+        float fullStep = -pressureFlow() * build.delta();
+        if (open <= 0f || fullStep <= 0f) return 0f;
+
+        float excess = pressure() - EctoVars.defaultPressure;
+        return Math.min(build.efficiency * open, excess / fullStep);
+    }
 
     @Override
     default boolean isPressureInputSide(int side) {
-        return side == pressureInputSide();
+        return (side & 3) == pressureInputSide();
     }
 
     @Override
     default boolean isPressureOutputSide(int side) {
-        return side == pressureOutputSide();
+        return (side & 3) == pressureOutputSide();
     }
 
     @Override
-    default void applyExternalPressureChange(float pressureChange) {
-        if (pressureChange > 0f) {
-            self().noSleep();
-            pressureModule().applyPressureChange(pressureChange / (self().block.size * self().block.size));
-        }
+    default void applyExternalPressureChange(float amount) {
+        if (amount <= 0f) return;
+        Building build = self();
+        build.noSleep();
+        float volume = build.block.size * build.block.size;
+        pressureModule().applyPressureChange(amount / volume);
     }
-
-    // Инициация внешнего воздействия
-
-    default void initiatePressureTransfer() {    }
-
 }

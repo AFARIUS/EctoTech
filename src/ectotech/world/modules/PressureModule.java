@@ -19,6 +19,7 @@ public class PressureModule {
     public PressureNetworkModule network = null;
 
     public void update(Pressurized owner) {
+
         float outflow = outflowCalculate(owner) * Time.delta / 60f;
         pressure -= (Math.abs(outflow) <= Math.abs(pressure - EctoVars.defaultPressure)) ? outflow : pressure - EctoVars.defaultPressure;
 
@@ -28,6 +29,7 @@ public class PressureModule {
 
         float flow = owner.pressureFlow();
         float flowScale = owner.pressureFlowScale();
+
         if (flow != 0f && flowScale != 0f) {
             pressure += flow * flowScale * owner.self().delta();
             pressure = Math.max(EctoVars.absMinPressure, pressure);
@@ -98,9 +100,7 @@ public class PressureModule {
         float minE = owner.minEfficiencyCoeff();
         float maxE = owner.maxEfficiencyCoeff();
 
-        if (Mathf.equal(operatingPressure, EctoVars.defaultPressure) &&
-                        Mathf.equal(thresholdPressure, EctoVars.defaultPressure))
-            return Mathf.equal(maxE, 1.0f) ? EctoVars.defaultPressure : Float.NaN;
+        if (Mathf.equal(operatingPressure, EctoVars.defaultPressure) && Mathf.equal(thresholdPressure, EctoVars.defaultPressure)) return Mathf.equal(maxE, 1.0f) ? EctoVars.defaultPressure : Float.NaN;
 
         float basis;
         if (!Mathf.equal(operatingPressure, thresholdPressure)) {

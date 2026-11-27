@@ -2,7 +2,6 @@ package ectotech.world.blocks.production;
 
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureRegion;
-import arc.math.Mathf;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
 import ectotech.EctoVars;
@@ -35,7 +34,6 @@ public class PressurizedPump extends Pump {
     public float criticalPressure = 3.2f;
     public float superCriticalPressure = 3.8f;
 
-    /** Насос качает жидкость, но сам не создаёт давление в пневмосети. */
     public float pressureFlow = 0f;
 
     public boolean explodesOnSuperCritical = true;
@@ -84,33 +82,9 @@ public class PressurizedPump extends Pump {
         @Override public float pressureFlow(){ return pressureFlow; }
         @Override public boolean explodesOnSuperCritical(){ return explodesOnSuperCritical; }
 
-
         @Override
-        public float pressureEfficiency() {
-            float nominal = Math.max(operatingPressure(), 0.0001f);
-            float current = Math.max(pressure(), 0f);
-
-            if(current <= nominal){
-                return Mathf.lerp(
-                        Mathf.clamp(minEfficiencyCoeff(), 0f, 1f),
-                        1f,
-                        Mathf.clamp(current / nominal)
-                );
-            }
-
-            float upper = Math.max(thresholdPressure(), nominal + 0.0001f);
-
-            return Mathf.lerp(
-                    1f,
-                    Math.max(maxEfficiencyCoeff(), 1f),
-                    Mathf.clamp((current - nominal) / (upper - nominal))
-            );
-        }
-
-        @Override
-        public boolean shouldConsume(){
-            return super.shouldConsume()
-                    && (!isPressureRequired() || pressure() > 0f);
+        public boolean shouldConsume() {
+            return super.shouldConsume() && (!isPressureRequired() || pressure() > 0f);
         }
 
         @Override
@@ -119,20 +93,20 @@ public class PressurizedPump extends Pump {
         }
 
         @Override
-        public void updateTile(){
+        public void update() {
             updatePressure();
-            super.updateTile();
+            super.update();
             keepAwakeIfPressurized();
         }
 
         @Override
-        public void draw(){
+        public void draw() {
             Draw.rect(bottomRegion, x, y);
             super.draw();
         }
 
         @Override
-        public void write(Writes write){
+        public void write(Writes write) {
             super.write(write);
             writePressure(write);
         }
