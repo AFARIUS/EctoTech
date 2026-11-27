@@ -1,4 +1,4 @@
-package ectotech.world.aspects;
+package ectotech.world.blocks.production.aspects;
 
 import arc.graphics.Color;
 import ectotech.world.blocks.production.BalancedCrafter;

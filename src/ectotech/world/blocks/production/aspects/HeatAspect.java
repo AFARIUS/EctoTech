@@ -1,4 +1,4 @@
-package ectotech.world.aspects;
+package ectotech.world.blocks.production.aspects;
 
 import arc.Core;
 import arc.graphics.Color;
@@ -15,12 +15,12 @@ public class HeatAspect extends BuildAspect {
         this(0f, full, powerReduction);
     }
 
-    public HeatAspect(float start, float full, float powerReduction){
+    public HeatAspect(float start, float full, float powerReduction) {
         super(start, full, powerReduction);
         curve = Interp.pow2Out;
     }
 
-    @Override public String name(){ return "@bar.heatpercent"; }
+    @Override public String name(){ return "@bar.heat"; }
     @Override public StatUnit unit(){ return StatUnit.heatUnits; }
     @Override public Color color(){ return Pal.lightOrange; }
 
@@ -43,7 +43,7 @@ public class HeatAspect extends BuildAspect {
     @Override
     public Bar createBar(BalancedCrafterBuild build) {
         return new Bar(
-                () -> Core.bundle.format(name(), (int)(build.heat + 0.01f), (int)(fraction(build) * 100f + 0.01f)),
+                () -> Core.bundle.format("bar.heatpercent", (int)(build.heat + 0.01f), (int)(fraction(build) * 100f + 0.01f)),
                 this::color,
                 () -> fraction(build)
         );

@@ -1,7 +1,10 @@
-package ectotech.world.aspects;
+package ectotech.world.blocks.production.aspects;
 
+import arc.Core;
 import arc.graphics.Color;
 import arc.math.Interp;
+import arc.math.Mathf;
+import arc.util.Strings;
 import ectotech.EctoVars;
 import ectotech.world.blocks.production.BalancedCrafter;
 import ectotech.world.blocks.production.BalancedCrafter.BalancedCrafterBuild;
@@ -15,8 +18,8 @@ import mindustry.world.meta.StatUnit;
 public class PressureAspect extends BuildAspect {
     public float outflowTanhFactor = EctoVars.defaultTanhFactor;
     public float outflowExponentCoefficient = EctoVars.defaultExponentCoefficient;
-    public float criticalPressure = Float.MAX_VALUE;
-    public float superCriticalPressure = Float.MAX_VALUE;
+    public float criticalPressure = 5f;
+    public float superCriticalPressure = 10f;
     public float pressureFlow = 0f;
     public boolean explodesOnSuperCritical = false;
 
@@ -48,6 +51,16 @@ public class PressureAspect extends BuildAspect {
     public void attachTo(BalancedCrafter block){
         if(block.pressureAspect != null) throw new IllegalArgumentException(block.name + ": only one PressureAspect allowed");
         block.pressureAspect = this;
+    }
+
+    @Override
+    public boolean showStartInStats() {
+        return !Mathf.equal(start, EctoVars.defaultPressure);
+    }
+
+    @Override
+    public String statValue(float value) {
+        return Strings.autoFixed(value, 1) + " " + Core.bundle.get("unit.ectotech-atmospheres");
     }
 
     /** Тот же вид, что у остальных pressurized-блоков мода. */

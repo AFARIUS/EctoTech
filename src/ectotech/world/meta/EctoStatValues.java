@@ -10,7 +10,7 @@ import arc.struct.ObjectMap;
 import arc.struct.Seq;
 import arc.util.Scaling;
 import arc.util.Strings;
-import ectotech.world.aspects.BuildAspect;
+import ectotech.world.blocks.production.aspects.BuildAspect;
 import ectotech.world.blocks.environment.SteamGeyser;
 import ectotech.world.blocks.units.UpgradePlan;
 import mindustry.Vars;
@@ -304,30 +304,33 @@ public class EctoStatValues extends StatValues {
         return Strings.autoFixed(value * 100f, 1) + "%";
     }
 
-    public static StatValue aspects(Seq<BuildAspect> aspects){
+    public static StatValue aspects(Seq<BuildAspect> aspects) {
         return table -> {
-            for(BuildAspect a : aspects){
-                table.row();
-                table.table(info -> {
-                    info.left().defaults().left().pad(3f);
-                    info.add(a.localized()).color(a.color()).colspan(2).row();
+            table.row();
 
-                    info.add("@stat.input");
-                    info.table(v -> {
-                        StatValues.number(a.start, a.unit()).display(v);
-                        v.add(" → ");
-                        StatValues.number(a.full, a.unit()).display(v);
-                    }).row();
+            for (BuildAspect aspect : aspects) {
+                table.table(Styles.grayPanel, info -> {
+                    info.left();
+                    info.defaults().left().pad(2f);
 
-                    info.add("@stat.poweruse");
-                    info.add("-" + Strings.autoFixed(a.powerReduction * 100f, 1) + "%").row();
+                    info.add(aspect.localized()).color(aspect.color()).row();
 
-                    if(a.maxBoost > 0f){
-                        info.add(Core.bundle.format("bar.boost", Strings.autoFixed(a.maxBoost * 100f, 1))).colspan(2).row();
-                        info.add("@stat.ectotech-booststart");
-                        info.table(v -> StatValues.number(a.boostThresholdValue(), a.unit()).display(v)).row();
+                    if (aspect.showStartInStats()) {
+                        info.add(Core.bundle.format("stat.ectotech-aspect-start", aspect.statValue(aspect.start))).row();
                     }
-                }).left().padBottom(6f);
+
+                    info.add(Core.bundle.format("stat.ectotech-aspect-full", aspect.statValue(aspect.full))).row();
+
+                    if (aspect.powerReduction > 0f) {
+                        info.add(Core.bundle.format("stat.ectotech-aspect-saving", Strings.autoFixed(aspect.powerReduction * 100f, 1))).row();
+                    }
+
+                    if (aspect.maxBoost > 0f) {
+                        info.add(Core.bundle.format("stat.ectotech-aspect-boost", Strings.autoFixed(aspect.maxBoost * 100f, 1))).row();
+
+                        info.add(Core.bundle.format("stat.ectotech-aspect-boost-start", aspect.statValue(aspect.boostThresholdValue()))).row();
+                    }
+                }).growX().pad(5f).row();
             }
         };
     }
@@ -395,6 +398,13 @@ public class EctoStatValues extends StatValues {
                 table.row();
             }
         };
+    }
+
+    public static StatValue inductionPower(float minimumFraction) {
+        return table -> table.add(Core.bundle.format(
+                "stat.ectotech-induction-power-value",
+                Strings.autoFixed(minimumFraction * 100f, 1)
+        )).left().wrap().width(360f);
     }
 }
 

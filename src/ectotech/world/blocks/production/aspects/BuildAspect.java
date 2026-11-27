@@ -1,4 +1,4 @@
-package ectotech.world.aspects;
+package ectotech.world.blocks.production.aspects;
 
 import arc.Core;
 import arc.graphics.Color;
@@ -53,6 +53,18 @@ public abstract class BuildAspect {
     /** Вызывается один раз в init() блока; аспект настраивает блок под себя. */
     public void attachTo(BalancedCrafter block){}
 
+    public boolean showStartInStats() {
+        return !Mathf.equal(start, 0f);
+    }
+
+    public String statValue(float value) {
+        StatUnit measure = unit();
+        String number = Strings.autoFixed(value, 1);
+
+        if (measure == StatUnit.none) return number;
+        return (measure.icon == null ? "" : measure.icon + " ") + number + (measure.space ? " " : "") + measure.localized();
+    }
+
     public Bar createBar(BalancedCrafterBuild build){
         return new Bar(
                 () -> localized() + ": " + Strings.autoFixed(value(build), 1) + " / " + Strings.autoFixed(full, 1),
@@ -80,7 +92,7 @@ public abstract class BuildAspect {
     }
 
     public float saving(float fraction){
-        return powerReduction * Mathf.clamp(curve.apply(fraction));
+        return powerReduction * curve.apply(Mathf.clamp(fraction));
     }
 
     public float boost(float fraction){
