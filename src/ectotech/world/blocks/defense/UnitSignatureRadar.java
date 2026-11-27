@@ -36,7 +36,7 @@ public class UnitSignatureRadar extends Radar {
     public float signatureCycle = 2f * 60f;
     public float boostedRadiusScl = 1.5f;
     /**Use time of booster-item*/
-    public float useTime = 60f * 8f;
+    public float optionalUseTime = 60f * 8f;
     /**Signature animation stroke*/
     public float signatureStroke = 11f;
     /**Scale modifier for unit signature, 1 to use original unit hitSize*/
@@ -57,14 +57,12 @@ public class UnitSignatureRadar extends Radar {
 
     @Override
     public void setStats() {
-        stats.timePeriod = useTime;
+        stats.timePeriod = optionalUseTime;
         super.setStats();
 
         stats.add(Stat.range, fogRadius, StatUnit.blocks);
 
-        stats.add(Stat.abilities, table -> {
-            table.add(Core.bundle.format("stat.ectotech-signature-range", (int)(fogRadius + extraRadius), (int)extraRadius)).left().wrap();
-        });
+        stats.add(Stat.abilities, table -> table.add(Core.bundle.format("stat.ectotech-signature-range", (int)(fogRadius + extraRadius), (int)extraRadius)).left().wrap());
 
         if (findConsumer(c -> c instanceof ConsumeItems) instanceof ConsumeItems cons) {
             stats.remove(Stat.booster);
@@ -118,7 +116,7 @@ public class UnitSignatureRadar extends Radar {
         public void updateTile() {
             boostWarmup = Mathf.lerpDelta(boostWarmup, optionalEfficiency, 0.1f);
 
-            if (optionalEfficiency > 0f && timer(timerUse, useTime / timeScale)) {
+            if (optionalEfficiency > 0f && timer(timerUse, optionalUseTime / timeScale)) {
                 consume();
             }
 

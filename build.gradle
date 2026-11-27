@@ -70,34 +70,58 @@ tasks.register('jarAndroid') {
     dependsOn "jar"
 
     doLast {
-        if (!sdkRoot || !new File(sdkRoot as String).exists()) throw new GradleException("No valid Android SDK found. Ensure that ANDROID_HOME is set to your Android SDK directory.")
+        if (!sdkRoot || !new File(sdkRoot as String).exists()) {
+            throw new GradleException("No valid Android SDK found. Ensure that ANDROID_HOME is set to your Android SDK directory.")
+        }
 
         def platformsDir = new File(sdkRoot as String, "platforms")
         def platforms = platformsDir.listFiles()
-        if(platforms == null || platforms.length == 0){
+        if (platforms == null || platforms.length == 0) {
             throw new GradleException("No Android platforms found in ${platformsDir}. Install one via sdkmanager (e.g. 'platforms;android-35').")
         }
 
         def platformRoot = platforms.sort().reverse().find { f -> new File(f, "android.jar").exists() }
-        if(!platformRoot) throw new GradleException("No android.jar found in ${platformsDir}.")
+        if (!platformRoot) throw new GradleException("No android.jar found in ${platformsDir}.")
 
-        // classpath: зависимости мода/компиляции
-        def dependencies = (configurations.compileClasspath.asList() + configurations.runtimeClasspath.asList())
-                .collect { "--classpath $it.path" }
-                .join(" ")
+        // --- ищем d8 в build-tools ---
+        def buildToolsDir = new File(sdkRoot as String, "build-tools")
+        def buildTools = buildToolsDir.listFiles()
+        if (buildTools == null || buildTools.length == 0) {
+            throw new GradleException("No Android build-tools found in ${buildToolsDir}. Install them via sdkmanager.")
+        }
 
+        def d8Name = isWindows ? "d8.bat" : "d8"
+        def buildToolsRoot = buildTools.sort().reverse().find { f -> new File(f, d8Name).exists() }
+        if (!buildToolsRoot) throw new GradleException("No ${d8Name} found in ${buildToolsDir}.")
+
+        def d8Path = new File(buildToolsRoot, d8Name).absolutePath
         def androidJar = new File(platformRoot, "android.jar")
 
-        def d8 = isWindows ? "d8.bat" : "d8"
-
-        def process = "$d8 $dependencies --lib $androidJar.path --min-api 21 --output ${project.name}Android.jar ${project.name}Desktop.jar"
-                .execute(null, new File("build/libs"))
-
-        process.waitForProcessOutput(System.out, System.err)
-
-        if (process.exitValue() != 0) {
-            throw new GradleException("d8 failed with exit code ${process.exitValue()}")
+        // --- собираем аргументы в плоский список ---
+        def d8Args = [d8Path]
+        (configurations.compileClasspath.asList() + configurations.runtimeClasspath.asList()).each { dep ->
+            d8Args.add("--classpath")
+            d8Args.add(dep.path)
         }
+        d8Args.addAll([
+                "--lib", androidJar.path,
+                "--min-api", "21",
+                "--output", "${project.name}Android.jar",
+                "${project.name}Desktop.jar"
+        ])
+
+        // --- запускаем через отдельный метод ---
+        runD8(d8Args, file("build/libs"))
+    }
+}
+
+// Метод вне замыкания — параметры являются настоящими локальными переменными,
+// поэтому делегат ExecSpec их не перехватывает.
+void runD8(List<String> args, File workDir) {
+    ExecOperations execOps = project.services.get(ExecOperations)
+    execOps.exec { spec ->
+        spec.workingDir(workDir)
+        spec.commandLine(args)
     }
 }
 
