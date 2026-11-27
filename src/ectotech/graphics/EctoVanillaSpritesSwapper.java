@@ -35,14 +35,13 @@ public class EctoVanillaSpritesSwapper {
         Glyph alternativeOutline;
 
         boolean hasFontIcon() {
-            return originalDef != null && originalOutline != null
-                    && alternativeDef != null && alternativeOutline != null;
+            return originalDef != null && originalOutline != null && alternativeDef != null && alternativeOutline != null;
         }
     }
 
     public static void register(Item item, String altRegion) {
         if (sprites.containsKey(item)) {
-            Log.warn("EctoTech: предмет @ уже зарегистрирован для замены иконки.", item.name);
+            Log.warn("EctoTech: item @ already exists in swapping list", item.name);
             return;
         }
 
@@ -52,7 +51,7 @@ public class EctoVanillaSpritesSwapper {
         pair.alternative = Core.atlas.find("ectotech-" + altRegion);
 
         if (!pair.alternative.found()) {
-            Log.warn("EctoTech: не найдена альтернативная иконка: @", "ectotech-" + altRegion);
+            Log.warn("EctoTech: alternative icon not found: @", "ectotech-" + altRegion);
         } else {
             prepareFontIcon(item, pair);
         }
@@ -69,7 +68,7 @@ public class EctoVanillaSpritesSwapper {
         pair.character = Fonts.getUnicode(item.name);
 
         if (pair.character == 0 || Fonts.def == null || Fonts.outline == null) {
-            Log.warn("EctoTech: у предмета @ не найден зарегистрированный текстовый символ.", item.name);
+            Log.warn("EctoTech: @ item's alternative text symbol not found", item.name);
             return;
         }
 
@@ -140,15 +139,9 @@ public class EctoVanillaSpritesSwapper {
         }
 
         if (pair.hasFontIcon()) {
-            Fonts.def.getData().setGlyph(
-                    pair.character,
-                    ectorum ? pair.alternativeDef : pair.originalDef
-            );
+            Fonts.def.getData().setGlyph(pair.character, ectorum ? pair.alternativeDef : pair.originalDef);
 
-            Fonts.outline.getData().setGlyph(
-                    pair.character,
-                    ectorum ? pair.alternativeOutline : pair.originalOutline
-            );
+            Fonts.outline.getData().setGlyph(pair.character, ectorum ? pair.alternativeOutline : pair.originalOutline);
         }
     }
 

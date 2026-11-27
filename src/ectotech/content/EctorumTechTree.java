@@ -26,8 +26,10 @@ public class EctorumTechTree {
                     });
 
                     node(pneumaticOverflowDuct, () -> {
-                        node(pneumaticUnderflowDuct, () -> {
+                        node(pneumaticUnderflowDuct);
 
+                        node(improvedContainer, () -> {
+                            node(improvedVault, () -> {});
                         });
                     });
                 });
@@ -35,6 +37,8 @@ public class EctorumTechTree {
 
             //Drills
             node(impulseBore, ectorumSector.copy().add(new Research(geyserTurbine)), () -> {
+                node(rotorDrill, Seq.with(new OnSector(ancientCanyon)), () -> {
+                });
             });
 
 
@@ -46,17 +50,25 @@ public class EctorumTechTree {
 
                         });
                     });
+
+                    node(regenUnit, Seq.with(new OnSector(ancientCanyon)), () -> {
+
+                    });
                 });
 
-                node(cliffShredder, Seq.with(new OnSector(wasteland)), () -> {
+                node(cliffShredder, Seq.with(new OnSector(sanded_wasteland)), () -> {
                     node(highPressureSiliconSmelter, () -> {
 
                     });
                 });
 
                 node(compoundAssembler, Seq.with(new OnSector(foothills)), () -> {
-                    node(sulfideCrucible, Seq.with(new OnSector(ruins)), () -> {
+                    node(sulfideCrucible, Seq.with(new OnSector(ruins), new Research(mechAssemblyUnit)), () -> {
+                        node(steamCompressor, () -> {
+                            node(outletValve, () -> {
 
+                            });
+                        });
                     });
 
                     node(pneumaticPump, () -> {
@@ -87,11 +99,11 @@ public class EctorumTechTree {
 
                         });
 
-                        node(darkScrapWall, Seq.with(new OnSector(wasteland)), () -> {
+                        node(darkScrapWall, Seq.with(new OnSector(sanded_wasteland)), () -> {
                             node(darkScrapWallLarge, () -> {});
                         });
 
-                        node(zincCasing, Seq.with (new OnSector(wasteland)), () -> {
+                        node(zincCasing, Seq.with (new OnSector(sanded_wasteland)), () -> {
                             node(zincCasingLarge, () -> {
 
                             });
@@ -99,7 +111,9 @@ public class EctorumTechTree {
                     });
 
                     node(brazier, Seq.with(new OnSector(ancientCanyon)), () -> {
+                        node(cascade, Seq.with(new SectorComplete(ruins)), () -> {
 
+                        });
                     });
                 });
             });
@@ -112,7 +126,7 @@ public class EctorumTechTree {
             });
 
             //Units, unit constructors and unit distribution tree
-            node(mechAssemblyUnit, Seq.with(new OnSector(wasteland)), () -> {
+            node(mechAssemblyUnit, Seq.with(new OnSector(sanded_wasteland)), () -> {
                 node(EctoUnitTypes.fist);
 
                 node(groundReassemblyUnit, Seq.with(new OnSector(recyclingFacility)), () -> {
@@ -131,67 +145,22 @@ public class EctorumTechTree {
 
             //Sectors tree
             node(theHollow, () -> {
-                node(wasteland, Seq.with(new SectorComplete(theHollow), new Research(impulseBore), new Research(powerTransmitter), new Research(sentinel)), () -> {
+                node(sanded_wasteland, Seq.with(new SectorComplete(theHollow), new Research(impulseBore), new Research(powerTransmitter), new Research(sentinel)), () -> {
+                    node(foothills, Seq.with(new SectorComplete(sanded_wasteland), new Research(highPressureSiliconSmelter), new Research(mechAssemblyUnit)), () -> {
+                        node(ancientCanyon, Seq.with(new SectorComplete(foothills), new Research(compoundAssembler), new Research(compositeConduit)), () -> {
 
-                    node(foothills, Seq.with(new SectorComplete(wasteland), new Research(highPressureSiliconSmelter)
-
-                            /*
-                             * TODO:
-                             * , new Research(windProtectionTechnology)
-                             */
-                    ), () -> {
-
-                        node(ancientCanyon, Seq.with(new SectorComplete(foothills), new Research(compoundAssembler)
-
-                                /*
-                                 * TODO:
-                                 * , new Research(waterPump)
-                                 */
-                        ), () -> {
-
-                            node(ruins, Seq.with(new SectorComplete(ancientCanyon), new Research(brazier)
-
-                                    /*
-                                     * TODO:
-                                     * , new Research(repairProjector)
-                                     * , new Research(radar)
-                                     */
-                            ), () -> {
+                            node(ruins, Seq.with(new SectorComplete(ancientCanyon), new Research(brazier), new Research(regenUnit)), () -> {
 
                                 /*
                                  * Верхняя/горная ветка:
                                  * Ruins -> Elder Plateau -> Metal Ridge
                                  */
-                                node(elderPlateau, Seq.with(
-                                        new SectorComplete(ruins)
+                                node(elderPlateau, Seq.with(new SectorComplete(ruins), new Research(sulfideCrucible)), () -> {
+                                    node(metalRidge, Seq.with(new SectorComplete(elderPlateau), new Research(coreSparkImitator)), () -> {
 
-                                        /*
-                                         * TODO:
-                                         * , new Research(sulfurProcessor)
-                                         * , new Research(coreSignatureImitator)
-                                         */
-                                ), () -> {
-
-                                    node(metalRidge, Seq.with(
-                                            new SectorComplete(elderPlateau)
-
-                                            /*
-                                             * TODO:
-                                             * , new Research(coreDecoy)
-                                             * , new Research(advancedDefense)
-                                             */
-                                    ), () -> {
-                                        /*
-                                         * TODO:
-
-                                         */
                                     });
                                 });
 
-                                /*
-                                 * Серная ветка:
-                                 * Ruins -> Dried River -> Sulfuric Swamp -> Volcanic Land
-                                 */
                                 node(driedRiver, Seq.with(new SectorComplete(ruins)
 
                                         /*
@@ -208,9 +177,7 @@ public class EctorumTechTree {
                                              */
                                     ), () -> {
 
-                                        node(recyclingFacility, Seq.with(
-                                                new SectorComplete(metalRidge),
-                                                new SectorComplete(sulfuricSwamp)
+                                        node(recyclingFacility, Seq.with(new SectorComplete(metalRidge), new SectorComplete(sulfuricSwamp)
 
                                                 /*
                                                  * TODO:

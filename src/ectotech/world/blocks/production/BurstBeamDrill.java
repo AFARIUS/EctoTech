@@ -12,6 +12,7 @@ import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.geom.Geometry;
 import arc.math.geom.Point2;
+import arc.util.Nullable;
 import arc.util.Strings;
 import arc.util.Time;
 import arc.util.Tmp;
@@ -26,8 +27,12 @@ import mindustry.type.Item;
 import mindustry.ui.Bar;
 import mindustry.world.Tile;
 import mindustry.world.blocks.production.BeamDrill;
+import mindustry.world.consumers.Consume;
+import mindustry.world.consumers.ConsumeItems;
+import mindustry.world.consumers.ConsumeLiquidBase;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
+import mindustry.world.meta.StatValues;
 
 import static mindustry.Vars.*;
 
@@ -46,6 +51,15 @@ public class BurstBeamDrill extends BeamDrill {
 
     public Sound drillSound = Sounds.shootAfflict;
     public float drillSoundVolume = 0.6f, drillSoundPitchRand = 0.1f;
+
+    public float itemBoostIntensity = 1.4f;
+
+    public float boostItemUseTime = 120f;
+
+    /** Находятся автоматически в init(); при желании можно задать вручную в контенте. */
+    public @Nullable Consume itemConsumer, liquidConsumer;
+
+    public final int timerUse = timers++;
 
     public BurstBeamDrill(String name) {
         super(name);
@@ -71,6 +85,14 @@ public class BurstBeamDrill extends BeamDrill {
 
         stats.remove(Stat.drillSpeed);
         stats.add(Stat.drillSpeed, 60f / drillTime * size * burstMultiplier, StatUnit.itemsSecond);
+
+        if (findConsumer(c -> c instanceof ConsumeItems && c.booster) instanceof ConsumeItems cons) {
+            stats.timePeriod = boostItemUseTime;
+            stats.remove(Stat.booster);
+            stats.add(Stat.booster, StatValues.itemBoosters(
+                    "{0}" + StatUnit.timesSpeed.localized(),
+                    boostItemUseTime, itemBoostIntensity, 0f, cons.items));
+        }
     }
 
     @Override
@@ -110,12 +132,7 @@ public class BurstBeamDrill extends BeamDrill {
             }
 
             int len = Math.min(j, range - 1);
-            Drawf.dashLine(found == null ? Pal.remove : Pal.placing,
-                    Tmp.p1.x * tilesize,
-                    Tmp.p1.y *tilesize,
-                    (Tmp.p1.x + Geometry.d4x(rotation)*len) * tilesize,
-                    (Tmp.p1.y + Geometry.d4y(rotation)*len) * tilesize
-            );
+            Drawf.dashLine(found == null ? Pal.remove : Pal.placing, Tmp.p1.x * tilesize, Tmp.p1.y *tilesize, (Tmp.p1.x + Geometry.d4x(rotation)*len) * tilesize, (Tmp.p1.y + Geometry.d4y(rotation)*len) * tilesize);
         }
 
         if (item != null) {
@@ -136,6 +153,9 @@ public class BurstBeamDrill extends BeamDrill {
     public void init() {
         itemCapacity = Math.max(itemCapacity, size * burstMultiplier);
         super.init();
+
+        if (itemConsumer == null) itemConsumer = findConsumer(c -> c instanceof ConsumeItems && c.booster);
+        if (liquidConsumer == null) liquidConsumer = findConsumer(c -> c instanceof ConsumeLiquidBase && c.booster);
     }
 
     public class BurstBeamDrillBuild extends BeamDrillBuild {
@@ -147,8 +167,8 @@ public class BurstBeamDrill extends BeamDrill {
         @Override
         public boolean shouldConsume() {
             int burstAmount = facingAmount * burstMultiplier;
-
-            return lastItem != null && burstAmount > 0 && items.total() <= itemCapacity - burstAmount && enabled;
+            int mined = lastItem == null ? 0 : items.get(lastItem);
+            return lastItem != null && burstAmount > 0 && mined <= itemCapacity - burstAmount && enabled;
         }
 
         @Override
@@ -160,23 +180,31 @@ public class BurstBeamDrill extends BeamDrill {
             if (invertTime > 0f) invertTime = Math.max(invertTime - delta() / Math.max(invertedTime, 0.0001f), 0f);
 
             warmup = Mathf.approachDelta(warmup, Mathf.num(efficiency > 0 && facingAmount > 0), 1f / 60f);
-            boostWarmup = Mathf.lerpDelta(boostWarmup, optionalEfficiency, 0.1f);
 
             float drillTime = getDrillTime(lastItem);
 
             int burstAmount = facingAmount * burstMultiplier;
-            boolean canWork = lastItem != null && burstAmount > 0 && items.total() <= itemCapacity - burstAmount && efficiency > 0f && enabled;
+            int mined = lastItem == null ? 0 : items.get(lastItem);
+            boolean canWork = lastItem != null && burstAmount > 0 && mined <= itemCapacity - burstAmount && efficiency > 0f && enabled;
+
+            float liquidBoost = canWork && liquidConsumer != null ? Mathf.clamp(liquidConsumer.efficiency(this)) : 0f;
+            boolean itemBoost = canWork && itemConsumer != null && itemConsumer.efficiency(this) > 0f;
+
+            boostWarmup = Mathf.lerpDelta(boostWarmup, Math.max(liquidBoost, itemBoost ? 1f : 0f), 0.1f);
+
+            if (itemBoost && timer(timerUse, boostItemUseTime / timeScale)) {
+                itemConsumer.trigger(this);
+            }
 
             if (canWork) {
-                float multiplier = Mathf.lerp(1f, optionalBoostIntensity, optionalEfficiency);
+                float multiplier = Mathf.lerp(1f, optionalBoostIntensity, liquidBoost) * (itemBoost ? itemBoostIntensity : 1f);
                 float speed = multiplier * efficiency;
 
                 time += delta() * speed;
 
                 float chargeNow = drillTime <= 0f ? 0f : Mathf.clamp(time / drillTime);
                 float dotRamp = Interp.pow2In.apply(chargeNow);
-                float currentDotSpeed = Mathf.lerp(0.05f, 1.3f, dotRamp);
-                dotPhase += delta() * currentDotSpeed;
+                dotPhase += delta() * Mathf.lerp(0.05f, 1.3f, dotRamp);
 
                 lastDrillSpeed = (facingAmount * burstMultiplier * multiplier * timeScale) / drillTime * efficiency;
             } else {
